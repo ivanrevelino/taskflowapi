@@ -43,7 +43,7 @@ public class RestExceptionHandler {
     private ResponseEntity<RestErrorMessage> forbiddenException(ForbiddenException exception) {
         RestErrorMessage message = RestErrorMessage.builder()
                 .message(exception.getMessage())
-                .error("Unauthorized")
+                .error("Forbidden")
                 .status(HttpStatus.FORBIDDEN.value())
                 .timeStamp(Instant.now())
                 .build();

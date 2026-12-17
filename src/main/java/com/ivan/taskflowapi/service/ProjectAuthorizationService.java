@@ -25,7 +25,7 @@ public class ProjectAuthorizationService {
 
     public static void validateAdminOrOwner(ProjectMember member) {
         if (member.getRole() != ProjectMemberRole.ADMIN && member.getRole() != ProjectMemberRole.OWNER) {
-            throw new ForbiddenException();
+            throw new ForbiddenException("You must be an admin or owner to perform this action");
         }
     }
 
