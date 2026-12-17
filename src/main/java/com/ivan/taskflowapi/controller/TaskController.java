@@ -1,12 +1,13 @@
 package com.ivan.taskflowapi.controller;
 
+import com.ivan.taskflowapi.dto.ai.AIResponseDTO;
 import com.ivan.taskflowapi.dto.task.TaskRequestDTO;
 import com.ivan.taskflowapi.dto.task.TaskResponseDTO;
 import com.ivan.taskflowapi.handler.RestErrorMessage;
 import com.ivan.taskflowapi.models.enums.TaskStatus;
 import com.ivan.taskflowapi.service.TaskService;
-import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -21,8 +22,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @Tag(name = "Task")
 @SecurityRequirement(name = "bearerAuth")
@@ -118,6 +117,22 @@ public class TaskController {
             @Parameter(description = "Project identifier", example = "1") @PathVariable Long projectId) {
         taskService.release(projectId, taskId);
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/{taskId}/summarize")
+    @Operation(summary = "Summarize task", description = "Returns a concise AI-generated summary of a task.")
+    public ResponseEntity<AIResponseDTO> summarizeTask(
+            @Parameter(description = "Project identifier", example = "1") @PathVariable Long projectId,
+            @Parameter(description = "Task identifier", example = "2") @PathVariable Long taskId) {
+        return ResponseEntity.ok(new AIResponseDTO(taskService.summarizeTask(projectId, taskId)));
+    }
+
+    @PostMapping("/{taskId}/explain")
+    @Operation(summary = "Explain task", description = "Returns a simple AI-generated explanation of a task.")
+    public ResponseEntity<AIResponseDTO> explainTask(
+            @Parameter(description = "Project identifier", example = "1") @PathVariable Long projectId,
+            @Parameter(description = "Task identifier", example = "2") @PathVariable Long taskId) {
+        return ResponseEntity.ok(new AIResponseDTO(taskService.explainTask(projectId, taskId)));
     }
 
     @GetMapping("/filter")

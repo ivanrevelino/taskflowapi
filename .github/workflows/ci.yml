@@ -12,6 +12,7 @@ jobs:
 
     env:
       JWT_SECRET: ${{ secrets.JWT_SECRET }}
+      API_KEY: ${{secrets.API_KEY}}
 
     steps:
       - name: Checkout code

@@ -34,6 +34,19 @@ public class TaskService {
     private final TaskMapper taskMapper;
     private final ProjectService projectService;
     private final UserService userService;
+    private final AIService aiService;
+
+    public String summarizeTask(Long projectId, Long taskId) {
+        Task task = findTaskForAi(projectId, taskId);
+        String prompt = aiService.summarizeTask(task);
+        return aiService.ask(prompt);
+    }
+
+    public String explainTask(Long projectId, Long taskId) {
+        Task task = findTaskForAi(projectId, taskId);
+        String prompt = aiService.explainTask(task);
+        return aiService.ask(prompt);
+    }
 
     public Page<TaskResponseDTO> findAll(Long projectId, Pageable pageable) {
 
@@ -175,6 +188,16 @@ public class TaskService {
     public Task findById(Long id) {
         return repository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Task Not Found"));
+    }
+
+    private Task findTaskForAi(Long projectId, Long taskId) {
+        User user = userService.getAuthenticatedUser();
+        Project project = projectService.findById(projectId);
+        ensureUserIsMember(project, user);
+
+        Task task = findById(taskId);
+        ensureTaskBelongsToProject(task, project);
+        return task;
     }
 
     public void delete(Long taskId, Long projectId) {
