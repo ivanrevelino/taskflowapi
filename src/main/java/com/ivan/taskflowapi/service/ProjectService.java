@@ -29,9 +29,9 @@ import org.springframework.stereotype.Service;
 @Slf4j
 public class ProjectService {
 
-    private final ProjectRepository repository;
     private final ProjectMemberService projectMemberService;
     private final UserService userService;
+    private final ProjectRepository repository;
     private final ProjectMapper projectMapper;
     private final UserMapper userMapper;
     private final ProjectMemberRepository projectMemberRepository;
@@ -94,7 +94,7 @@ public class ProjectService {
         User user = userService.getAuthenticatedUser();
         Project project = findById(id);
 
-        verifyUserIsProjectOwner(project, user);
+        ProjectAuthorizationService.verifyUserIsProjectOwner(project, user);
 
         log.info("DELETE SUCCESS - User(id: {}, username: {}) deleted Project(id: {}, name: {})",
                 project.getOwner().getId(), project.getOwner().getUsername(), project.getId(), project.getName());
@@ -107,17 +107,11 @@ public class ProjectService {
         User user = userService.getAuthenticatedUser();
         Project project = findById(id);
 
-        verifyUserIsProjectOwner(project, user);
+        ProjectAuthorizationService.verifyUserIsProjectOwner(project, user);
         projectMapper.updateFromDto(request, project);
 
         Project saved = repository.save(project);
         return getProjectResponseDTO(saved.getOwner(), saved);
-    }
-
-    private static void verifyUserIsProjectOwner(Project project, User owner) {
-        if (!(project.getOwner().getId().equals(owner.getId()))) {
-            throw new ForbiddenException("You're not authorized to execute this function");
-        }
     }
 
     private @NonNull ProjectResponseDTO getProjectResponseDTO(User owner, Project saved) {

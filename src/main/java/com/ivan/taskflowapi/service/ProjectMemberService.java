@@ -62,7 +62,7 @@ public class ProjectMemberService {
         Project project = projectRepository.findById(projectId)
                 .orElseThrow(() -> new ResourceNotFoundException("Project not found"));
 
-        validateProjectOwnerShip(project, owner);
+        ProjectAuthorizationService.validateProjectOwnerShip(project, owner);
 
         User member = userService.findById(request.id());
 
@@ -102,7 +102,7 @@ public class ProjectMemberService {
         Project project = projectRepository.findById(projectId)
                 .orElseThrow(() -> new ResourceNotFoundException("Project not found"));
 
-        validateProjectOwnerShip(project, owner);
+        ProjectAuthorizationService.validateProjectOwnerShip(project, owner);
 
         ProjectMember member = repository.findByIdAndProjectId(projectId, memberId)
                 .orElseThrow(() -> new ResourceNotFoundException("Member not found"));
@@ -116,7 +116,7 @@ public class ProjectMemberService {
         Project project = projectRepository.findById(projectId)
                 .orElseThrow(() -> new ResourceNotFoundException("Project not found"));
 
-        validateProjectOwnerShip(project, owner);
+        ProjectAuthorizationService.validateProjectOwnerShip(project, owner);
 
         ProjectMember member = repository.findByIdAndProjectId(memberId, projectId)
                 .orElseThrow(() -> new ResourceNotFoundException("Member not found"));
@@ -132,11 +132,5 @@ public class ProjectMemberService {
         member.setRole(role);
         ProjectMember saved = repository.save(member);
         return projectMemberMapper.toDTO(saved);
-    }
-
-    private static void validateProjectOwnerShip(Project project, User owner) {
-        if (!project.getOwner().getId().equals(owner.getId())) {
-            throw new ForbiddenException("You are not the owner of this project");
-        }
     }
 }

@@ -102,7 +102,7 @@ public class TaskService {
         ProjectMember member = projectMemberRepository.findByProjectIdAndUser(project.getId(), user)
                 .orElseThrow(() -> new ResourceNotFoundException("Member not found"));
 
-        validateAdminOrOwner(member);
+        ProjectAuthorizationService.validateAdminOrOwner(member);
 
         Task task = findById(taskId);
         taskMapper.updateFromDTO(request, task);
@@ -123,7 +123,7 @@ public class TaskService {
         Task task = repository.findByIdForUpdate(taskId)
                 .orElseThrow(() -> new ResourceNotFoundException("Task Not Found"));
 
-        ensureTaskBelongsToProject(task, project);
+        ProjectAuthorizationService.ensureTaskBelongsToProject(task, project);
 
         if (task.getAssignee() != null) {
             throw new BadRequestException("This task is being assigned");
@@ -147,7 +147,7 @@ public class TaskService {
         Project project = projectService.findById(projectId);
         Task task = this.findById(taskId);
 
-        ensureTaskBelongsToProject(task, project);
+        ProjectAuthorizationService.ensureTaskBelongsToProject(task, project);
 
         if (task.getAssignee() == null) {
             throw new BadRequestException("This task has no assignee");
@@ -169,7 +169,7 @@ public class TaskService {
         Project project = projectService.findById(projectId);
         Task task = findById(taskId);
 
-        ensureTaskBelongsToProject(task, project);
+        ProjectAuthorizationService.ensureTaskBelongsToProject(task, project);
         ensureUserIsMember(project, user);
 
         if (task.getAssignee() == null) {
@@ -196,7 +196,7 @@ public class TaskService {
         ensureUserIsMember(project, user);
 
         Task task = findById(taskId);
-        ensureTaskBelongsToProject(task, project);
+        ProjectAuthorizationService.ensureTaskBelongsToProject(task, project);
         return task;
     }
 
@@ -213,21 +213,9 @@ public class TaskService {
 
         Task taskToBeDeleted = findById(taskId);
 
-        ensureTaskBelongsToProject(taskToBeDeleted, project);
+        ProjectAuthorizationService.ensureTaskBelongsToProject(taskToBeDeleted, project);
 
         repository.delete(taskToBeDeleted);
-    }
-
-    private static void ensureTaskBelongsToProject(Task task, Project project) {
-        if (!task.getProject().getId().equals(project.getId())) {
-            throw new ForbiddenException("Task does not belong to this project");
-        }
-    }
-
-    private static void validateAdminOrOwner(ProjectMember member) {
-        if (member.getRole() != ProjectMemberRole.ADMIN && member.getRole() != ProjectMemberRole.OWNER) {
-            throw new ForbiddenException();
-        }
     }
 
     private void ensureUserIsMember(Project project, User user) {
