@@ -10,11 +10,15 @@ import org.springframework.stereotype.Service;
 @Service
 public class AIService {
 
-    @Value("${gemini.api_key}")
-    private String apikey;
+    private final Client client;
+    private final String model;
 
-    @Value("${gemini.model}")
-    private String model;
+    public AIService(@Value("${gemini.api_key}")String apikey,
+                     @Value("${gemini.model}") String model
+    ){
+        this.model = model;
+        this.client = Client.builder().apiKey(apikey).build();
+    }
 
     public String summarizeTask(Task task) {
         return """
@@ -47,14 +51,10 @@ public class AIService {
 
     public String ask(String prompt) {
         try {
-            Client client = Client.builder()
-                    .apiKey(apikey)
-                    .build();
 
-            GenerateContentResponse response = client.models
-                    .generateContent(model, prompt, null);
-
+            GenerateContentResponse response = client.models.generateContent(model, prompt, null);
             return response.text();
+
         } catch (Exception e) {
             throw new AIServiceException(
                     "Failed to get a response from the AI service: " + e.getMessage(), e
