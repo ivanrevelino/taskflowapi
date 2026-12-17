@@ -1,5 +1,6 @@
 package com.ivan.taskflowapi.handler;
 
+import com.ivan.taskflowapi.exception.AIServiceException;
 import com.ivan.taskflowapi.exception.BadRequestException;
 import com.ivan.taskflowapi.exception.ForbiddenException;
 import com.ivan.taskflowapi.exception.ResourceNotFoundException;
@@ -15,6 +16,17 @@ import java.util.Map;
 
 @RestControllerAdvice
 public class RestExceptionHandler {
+
+    @ExceptionHandler(AIServiceException.class)
+    private ResponseEntity<RestErrorMessage> aiServiceException(AIServiceException exception) {
+        RestErrorMessage message = RestErrorMessage.builder()
+                .message(exception.getMessage())
+                .error("AI service error")
+                .status(HttpStatus.BAD_GATEWAY.value())
+                .timeStamp(Instant.now())
+                .build();
+        return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(message);
+    }
 
     @ExceptionHandler(ResourceNotFoundException.class)
     private ResponseEntity<RestErrorMessage> resourceNotFoundException(ResourceNotFoundException exception) {
