@@ -1,237 +1,239 @@
 # TaskFlowAPI
 
-API REST para gerenciamento de projetos e tarefas, com autenticação JWT, controle de acesso baseado em papéis (roles) e suporte a membros de projeto, comentários aninhados e atribuição de tarefas.
-A aplicação permite que usuários criem projetos, convidem membros, gerenciem tarefas (com status TO_DO, IN_PROGRESS e COMPLETED), atribuam tarefas a si mesmos (claim/release), deixem comentários e respostas, e visualizem seus dados de perfil.
----
-### 🛠️ Stack Tecnológico
+A REST API for organizing projects and team tasks. It includes JWT authentication, role-based permissions, project invitations, nested task comments, a task leaderboard, and AI-powered task summaries and explanations.
+
+## Features
+
+- User registration, login, and JWT refresh.
+- Project and membership management with `OWNER`, `ADMIN`, and `MEMBER` roles.
+- Project invitations with accept and reject actions.
+- Task creation, updates, assignment, and completion.
+- Task comments and replies.
+- Leaderboards for completed tasks by time period.
+- AI-generated task summaries and explanations using Google Gemini.
+- Interactive API documentation with Swagger UI and OpenAPI.
+
+## Technology Stack
+
+- Java 21 and Spring Boot 4
+- Spring Web MVC, Spring Security, and Spring Data JPA
+- PostgreSQL and Flyway
+- JWT, MapStruct, and Lombok
+- SpringDoc OpenAPI
+- Docker and Docker Compose
+- Google GenAI SDK
+
+## Prerequisites
+
 - Java 21
-- Spring Boot 4.1.0
-- Spring Security + JWT (java-jwt)
-- Spring Data JPA
-- PostgreSQL
-- Flyway (migrações de banco)
-- MapStruct 1.6.0
-- Lombok
-- SpringDoc OpenAPI 3 (Swagger)
-- Docker + Docker Compose
----
-### 📋 Pré-requisitos
-- Java 21+
-- Maven 3.6+ (ou use o Maven Wrapper `./mvnw`)
-- Docker e Docker Compose (recomendado para o banco)
-- PostgreSQL 12+ (caso não use Docker)
----
-### ⚙️ Configuração das Variáveis de Ambiente
-Copie o arquivo de exemplo:
-```bash
-cp .env.example .env
-```
-Edite o arquivo `.env` com suas configurações:
-```env
-# ====================
-# Database Configuration
-# ====================
-DB_URL=jdbc:postgresql://localhost:5434/taskflow_db
-DB_USERNAME=seu_usuario
-DB_PASSWORD=sua_senha_aqui
+- Docker with Docker Compose
+- A Google Gemini API key for the AI features
 
-# ====================
-# JWT / Security
-# ====================
-JWT_SECRET=sua_chave_secreta_muito_longa_e_segura_aqui_minimo_32_caracteres
+The repository includes the Maven Wrapper (`mvnw`/`mvnw.cmd`), so installing Maven separately is optional.
 
-# ====================
-# Outras configurações
-# ====================
-SERVER_PORT=8080
-```
-> **Importante:** O Docker Compose expõe o PostgreSQL na porta **5434** (para não conflitar com uma instalação local na 5432). Ajuste o `DB_URL` de acordo.
----
-### 🐳 Subindo o Container (PostgreSQL)
-Na raiz do projeto, execute:
-```bash
-docker compose up -d
-```
-Isso sobe o banco PostgreSQL 17 com o volume persistente `taskflow_postgres_data`.
-Para parar:
-```bash
-docker compose down
-```
----
-### 🚀 Primeiros Passos
-Clone o repositório:
+## Setup and Configuration
+
+Clone the repository:
+
 ```bash
 git clone https://github.com/ivanrevelino/taskflowapi.git
 cd taskflowapi
 ```
-Configure o `.env` (passo anterior).
-Suba o banco com Docker Compose (passo anterior).
-Execute a aplicação:
+
+Create a local environment file:
+
+```bash
+cp .env.example .env
+```
+
+In Windows PowerShell:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Configure these variables in `.env`:
+
+| Variable | Description |
+| --- | --- |
+| `DB_URL` | PostgreSQL JDBC URL |
+| `DB_USERNAME` | PostgreSQL username |
+| `DB_PASSWORD` | PostgreSQL password |
+| `JWT_SECRET` | Secret used to sign JWTs |
+| `API_KEY` | Google Gemini API key used by the AI features |
+
+### Run the application locally
+
+To run the API on your machine and PostgreSQL in a container, set `DB_URL` to `jdbc:postgresql://localhost:5432/taskflow_db`. Then start the database:
+
+```bash
+docker compose up -d postgres
+```
+
+Start the application:
+
 ```bash
 ./mvnw spring-boot:run
 ```
-A API estará disponível em:  
-http://localhost:8080
----
-### 🔐 Autenticação
-Todos os endpoints protegidos exigem o header:
-```
-Authorization: Bearer SEU_JWT_TOKEN
-```
-Registro
-Request
-```http
-POST api/v1/auth/register
-Content-Type: application/json
 
-{
-  "name": "Ivan Revelino",
-  "username": "ivanrevelino",
-  "password": "senha12345"
-}
-```
-Response (201 Created)
-```json
-{
-  "id": 1,
-  "name": "Ivan Revelino",
-  "username": "ivanrevelino",
-  "createdAt": "2026-10-11T20:00:00",
-  "role": "USER"
-}
-```
-Login
-Request
-```http
-POST api/v1/auth/login
-Content-Type: application/json
+On Windows:
 
-{
-  "username": "ivanrevelino",
-  "password": "senha12345"
-}
-```
-Response (200 OK)
-```json
-{
-  "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-  "refreshToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-}
-```
-Refresh Token
-Request
-```http
-POST api/v1/auth/refresh
-Content-Type: application/json
-
-{
-  "refreshToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-}
-```
----
-### 📌 Exemplos de Endpoints
-Criar Projeto
-Request
-```http
-POST api/v1/projects
-Authorization: Bearer SEU_TOKEN
-Content-Type: application/json
-
-{
-  "name": "Meu Projeto",
-  "description": "Descrição do projeto de exemplo"
-}
-```
-Response (201 Created)
-```json
-{
-  "id": 1,
-  "name": "Meu Projeto",
-  "description": "Descrição do projeto de exemplo",
-  "owner": {
-    "id": 1,
-    "name": "Ivan Revelino",
-    "username": "ivanrevelino",
-    "createdAt": "2026-10-11T20:00:00",
-    "role": "USER"
-  },
-  "members": []
-}
-```
-Listar Meus Projetos
-```http
-GET api/v1/projects/me
-Authorization: Bearer SEU_TOKEN
-```
-Criar Tarefa
-Request
-```http
-POST api/v1/projects/1/tasks
-Authorization: Bearer SEU_TOKEN
-Content-Type: application/json
-
-{
-  "title": "Implementar autenticação",
-  "description": "Adicionar JWT e Spring Security"
-}
-```
-Response (201 Created)
-```json
-{
-  "id": 1,
-  "title": "Implementar autenticação",
-  "description": "Adicionar JWT e Spring Security",
-  "status": "TO_DO",
-  "comments": [],
-  "createdAt": "2026-10-11T20:05:00",
-  "assignee": null
-}
-```
-Marcar Tarefa como Completa
-```http
-PATCH api/v1/projects/1/tasks/1/complete
-Authorization: Bearer SEU_TOKEN
-```
-Atribuir Tarefa a Si Mesmo (Claim)
-```http
-PATCH api/v1/projects/1/tasks/1/claim
-Authorization: Bearer SEU_TOKEN
-```
-Liberar Tarefa (Release)
-```http
-PATCH api/v1/projects/1/tasks/1/release
-Authorization: Bearer SEU_TOKEN
-```
-Filtrar Tarefas por Status
-```http
-GET api/v1/projects/1/tasks/filter?status=TO_DO
-Authorization: Bearer SEU_TOKEN
-```
----
-### 📖 Documentação Completa (Swagger)
-Para ver todos os endpoints, parâmetros, schemas e testar interativamente, acesse a documentação Swagger enquanto a aplicação estiver rodando:
-```
-http://localhost:8080/api/v1/swagger-ui.html
-```
-Também disponível em formato OpenAPI:
+```powershell
+.\mvnw.cmd spring-boot:run
 ```
 
-http://localhost:8080api/v1/v3/api-docs
-```
+The API will be available at `http://localhost:8080`. Flyway applies database migrations during startup.
 
-Os endpoints protegidos usam JWT Bearer. Faça login, copie o `accessToken` e use **Authorize** no Swagger UI para testar as requisições autenticadas.
+### Run the API and database with Docker Compose
 
-### 🧪 Testes e Build
+When the API also runs in a container, set `DB_URL` to `jdbc:postgresql://postgres:5432/taskflow_db`. The `postgres` hostname is the Compose service name.
+
 ```bash
-# Rodar testes
-./mvnw test
-
-# Build do JAR
-./mvnw clean package -DskipTests
+docker compose up --build -d
 ```
-O artefato será gerado em `target/taskflowapi-0.0.1-SNAPSHOT.jar`.
 
----
-👤 Autor:
-Ivan Revelino  
-*GitHub*: [ivanrevelino](https://github.com/ivanrevelino)
+View the API logs:
+
+```bash
+docker compose logs -f api
+```
+
+Stop the services:
+
+```bash
+docker compose down
+```
+
+The database uses the persistent `taskflow_postgres_data` volume, so stopping the containers does not remove its data.
+
+## Authentication
+
+Authentication endpoints (`/api/v1/auth/**`) are public. All other endpoints require an access token in the request header:
+
+```http
+Authorization: Bearer <accessToken>
+```
+
+### Register an account
+
+```http
+POST /api/v1/auth/register
+Content-Type: application/json
+
+{
+  "name": "Sam Member",
+  "username": "member01",
+  "password": "P@ssw0rd"
+}
+```
+
+### Log in
+
+```http
+POST /api/v1/auth/login
+Content-Type: application/json
+
+{
+  "username": "member01",
+  "password": "P@ssw0rd"
+}
+```
+
+The response contains `accessToken` and `refreshToken`. Use the `accessToken` to access protected endpoints.
+
+### Refresh an access token
+
+```http
+POST /api/v1/auth/refresh
+Content-Type: application/json
+
+{
+  "token": "<refreshToken>"
+}
+```
+
+## API Endpoints
+
+All paths below include the `/api/v1` prefix. See Swagger for complete parameter, request, response, and error details.
+
+| Resource | Endpoints |
+| --- | --- |
+| Authentication | `POST /auth/register`, `POST /auth/login`, `POST /auth/refresh` |
+| Users | `GET /users/me`, `PATCH /users/me/update/password`, `PATCH /users/me/update/username`, `GET /users/search?username={username}` |
+| Projects | `GET /projects/me`, `GET /projects/me/owned`, `POST /projects`, `GET /projects/{id}`, `PUT /projects/{id}`, `DELETE /projects/{id}` |
+| Members | `POST /projects/{projectId}/members`, `GET /projects/{projectId}/members`, `DELETE /projects/{projectId}/members/{memberId}`, `PATCH /projects/{projectId}/members/{memberId}/position`, `DELETE /projects/{projectId}/members/leave` |
+| Invitations | `GET /me/invites`, `GET /projects/{projectId}/invites`, `POST /projects/{projectId}/invites`, `PATCH /me/invites/{inviteId}/accept`, `PATCH /me/invites/{inviteId}/reject` |
+| Tasks | `GET/POST /projects/{projectId}/tasks`, `GET /projects/{projectId}/tasks/filter?status={status}`, `PUT/DELETE /projects/{projectId}/tasks/{taskId}`, `PATCH /projects/{projectId}/tasks/{taskId}/complete`, `PATCH /projects/{projectId}/tasks/{taskId}/claim`, `PATCH /projects/{projectId}/tasks/{taskId}/release`, `POST /projects/{projectId}/tasks/{taskId}/summarize`, `POST /projects/{projectId}/tasks/{taskId}/explain` |
+| Comments | `GET/POST /projects/{projectId}/tasks/{taskId}/comments`, `POST /projects/{projectId}/tasks/{taskId}/comments/{commentId}/reply`, `PUT/DELETE /projects/{projectId}/tasks/{taskId}/comments/{commentId}` |
+| AI | `POST /ai` |
+| Leaderboard | `GET /projects/{projectId}/leaderboard?period={period}` |
+
+Task statuses are `TO_DO`, `IN_PROGRESS`, and `COMPLETED`. Leaderboard periods are `WEEKLY`, `MONTHLY`, and `ALL_TIME`. Paginated endpoints accept Spring's standard `page`, `size`, and `sort` parameters.
+
+### Create a project
+
+```http
+POST /api/v1/projects
+Authorization: Bearer <accessToken>
+Content-Type: application/json
+
+{
+  "name": "Website redesign",
+  "description": "Plan and deliver the company's new website."
+}
+```
+
+### Create a task
+
+```http
+POST /api/v1/projects/1/tasks
+Authorization: Bearer <accessToken>
+Content-Type: application/json
+
+{
+  "title": "Implement the login page",
+  "description": "Build and test the responsive login page."
+}
+```
+
+## Swagger Documentation
+
+With the application running, open:
+
+- Swagger UI: `http://localhost:8080/swagger-ui/index.html`
+- OpenAPI JSON: `http://localhost:8080/v3/api-docs`
+
+In Swagger UI, select **Authorize** and enter the `accessToken` to try protected endpoints.
+
+## Tests and Build
+
+Run the tests:
+
+```bash
+./mvnw test
+```
+
+On Windows:
+
+```powershell
+.\mvnw.cmd test
+```
+
+Build the package:
+
+```bash
+./mvnw clean package
+```
+
+The JAR is generated at `target/taskflowapi-0.0.1-SNAPSHOT.jar`.
+
+## CI and Docker Build
+
+GitHub Actions runs separate workflows on pushes and pull requests targeting `main` or `master`:
+
+- **CI** (`.github/workflows/ci.yml`): compiles the project and runs the tests.
+- **Docker Build** (`.github/workflows/docker-build.yml`): builds the `taskflowapi:ci` image. It verifies the image build but does not publish the image to a registry.
+
+## Author
+
+Ivan Revelino — [@ivanrevelino](https://github.com/ivanrevelino)
